@@ -1,0 +1,5 @@
+data/**/*.csv
+data/**/*.parquet
+__pycache__/
+.pytest_cache/
+*.pyc
