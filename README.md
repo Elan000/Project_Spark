@@ -7,7 +7,7 @@ A starter medallion-architecture pipeline for synthetic retail order data.
 - `data/raw`: source CSV
 - `data/bronze`: raw data in Parquet
 - `data/silver`: cleaned, validated, enriched data
-- `data/gold`: business-level daily aggregations
+- `data/gold`: `gold_daily_sales`, `gold_city_revenue`, `gold_top_products`, and `gold_customer_metrics` Parquet datasets
 - `dags`: Apache Airflow DAG
 - `scripts`: pipeline stages
 - `tests`: pipeline tests
@@ -22,6 +22,19 @@ python scripts/silver_processing.py
 python scripts/gold_aggregation.py
 python -m pytest tests
 ```
+
+The order generator creates 10,000 Faker-backed orders in
+`data/raw/YYYY-MM-DD/orders.csv` for the current day. Bronze ingestion scans
+the raw directory for every CSV that has not already been processed.
+Bronze ingestion uses PySpark and requires Java 17 or newer when run locally;
+the Docker image installs Java 17. It processes each raw CSV once, writes a
+deterministic Parquet batch under `data/bronze/orders/`, and records the source
+path, SHA-256 checksum, processing time, and batch path in
+`data/bronze/processed_files.csv`. Re-running ingestion skips unchanged files;
+changed files are treated as new versions. Silver reads the Bronze batch root.
+The `retail_pipeline` DAG runs generation, bronze ingestion, silver processing,
+gold aggregation, and a success notification in sequence, with three retries
+and a five-minute delay between retries.
 
 ## Run with Docker
 
